@@ -152,7 +152,7 @@ export class AuthPageComponent implements OnInit {
     this.statusMessage.set(null);
   }
 
-  submitLogin(): void {
+  async submitLogin(): Promise<void> {
     this.statusMessage.set(null);
 
     if (this.loginForm.invalid) {
@@ -168,25 +168,23 @@ export class AuthPageComponent implements OnInit {
     this.isSubmitting.set(true);
     const { email, password } = this.loginForm.getRawValue();
 
+    const result = await this.auth.login(email, password);
+    this.isSubmitting.set(false);
+
+    if (!result.ok) {
+      this.triggerShake();
+      this.statusMessage.set({ type: 'error', text: result.message });
+      return;
+    }
+
+    this.statusMessage.set({ type: 'success', text: result.message });
+    const destination = result.user?.role === 'admin' ? '/admin' : '/player';
     setTimeout(() => {
-      const result = this.auth.login(email, password);
-      this.isSubmitting.set(false);
-
-      if (!result.ok) {
-        this.triggerShake();
-        this.statusMessage.set({ type: 'error', text: result.message });
-        return;
-      }
-
-      this.statusMessage.set({ type: 'success', text: result.message });
-      const destination = result.user?.role === 'admin' ? '/admin' : '/player';
-      setTimeout(() => {
-        this.router.navigate([destination]);
-      }, 450);
+      this.router.navigate([destination]);
     }, 350);
   }
 
-  submitRegister(): void {
+  async submitRegister(): Promise<void> {
     this.statusMessage.set(null);
 
     if (this.registerForm.invalid) {
@@ -205,21 +203,24 @@ export class AuthPageComponent implements OnInit {
     this.isSubmitting.set(true);
     const { username, email, password } = this.registerForm.getRawValue();
 
+    const result = await this.auth.register(username, email, password);
+    this.isSubmitting.set(false);
+
+    if (!result.ok) {
+      this.triggerShake();
+      this.statusMessage.set({ type: 'error', text: result.message });
+      return;
+    }
+
+    this.statusMessage.set({ type: 'success', text: result.message });
+    if (result.needsEmailConfirmation) {
+      this.registerForm.reset();
+      return;
+    }
+
     setTimeout(() => {
-      const result = this.auth.register(username, email, password);
-      this.isSubmitting.set(false);
-
-      if (!result.ok) {
-        this.triggerShake();
-        this.statusMessage.set({ type: 'error', text: result.message });
-        return;
-      }
-
-      this.statusMessage.set({ type: 'success', text: result.message });
-      setTimeout(() => {
-        this.router.navigate(['/player']);
-      }, 500);
-    }, 380);
+      this.router.navigate(['/player']);
+    }, 400);
   }
 
   getLoginError(field: 'email' | 'password'): string {

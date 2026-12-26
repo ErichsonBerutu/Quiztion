@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LogoutConfirmDialogComponent } from '../../components/logout-confirm-dialog/logout-confirm-dialog.component';
@@ -27,7 +27,7 @@ interface AdminAccountRow extends QuiztionUser {
   imports: [ReactiveFormsModule, LogoutConfirmDialogComponent],
   templateUrl: './admin-dashboard.page.html',
 })
-export class AdminDashboardPageComponent implements OnDestroy {
+export class AdminDashboardPageComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly playerData = inject(PlayerDataService);
@@ -51,6 +51,7 @@ export class AdminDashboardPageComponent implements OnDestroy {
   readonly accountRoleFilter = signal<'all' | 'player' | 'admin'>('all');
   readonly categoryFilter = signal<string>('all');
   readonly toastMessage = signal<string | null>(null);
+  readonly isLoading = signal(true);
 
   readonly showLogoutConfirm = signal(false);
   readonly showQuestionModal = signal(false);
@@ -61,8 +62,8 @@ export class AdminDashboardPageComponent implements OnDestroy {
 
   readonly deleteTarget = signal<DeleteTarget | null>(null);
 
-  readonly totalUsers = signal(this.auth.getTotalUsers());
-  readonly accountRows = signal<AdminAccountRow[]>(this.loadAccountRows());
+  readonly accountRows = signal<AdminAccountRow[]>([]);
+  readonly totalUsers = computed(() => this.accountRows().length);
   readonly totalAccounts = computed(() => this.accountRows().length);
   readonly totalGames = computed(() =>
     this.accountRows().reduce((sum, acc) => sum + acc.totalGames, 0),
@@ -128,8 +129,22 @@ export class AdminDashboardPageComponent implements OnDestroy {
     icon: ['⚡', [Validators.required]],
     difficulty: ['Menengah' as DifficultyLevel, [Validators.required]],
     accent: ['cyan' as NeonAccent, [Validators.required]],
-    xpReward: [150, [Validators.required, Validators.min(50), Validators.max(1000)]],
+    xpReward: [1000, [Validators.required, Validators.min(50), Validators.max(5000)]],
   });
+
+  async ngOnInit(): Promise<void> {
+    await this.loadAdminData();
+  }
+
+  async loadAdminData(): Promise<void> {
+    this.isLoading.set(true);
+    try {
+      await this.playerData.refreshCatalog();
+      await this.refreshAccountMetrics();
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
 
   setTab(tab: AdminTab): void {
     this.activeTab.set(tab);
@@ -221,7 +236,7 @@ export class AdminDashboardPageComponent implements OnDestroy {
     this.editingQuestionId.set(null);
   }
 
-  saveQuestion(): void {
+  async saveQuestion(): Promise<void> {
     if (this.questionForm.invalid) {
       this.questionForm.markAllAsTouched();
       return;
@@ -242,14 +257,18 @@ export class AdminDashboardPageComponent implements OnDestroy {
     };
 
     const editingId = this.editingQuestionId();
-    if (editingId) {
-      this.playerData.updateQuestion(editingId, payload);
-      this.showToast('Soal berhasil diperbarui!');
-    } else {
-      this.playerData.addQuestion(payload);
-      this.showToast('Soal baru berhasil ditambahkan ke Quiztion!');
+    const result = editingId
+      ? await this.playerData.updateQuestion(editingId, payload)
+      : await this.playerData.addQuestion(payload);
+
+    if (!result.ok) {
+      this.showToast(`Gagal menyimpan soal: ${result.message ?? 'Coba lagi.'}`);
+      return;
     }
 
+    this.showToast(
+      editingId ? 'Soal berhasil diperbarui!' : 'Soal baru berhasil ditambahkan ke Quiztion!',
+    );
     this.closeQuestionModal();
   }
 
@@ -262,7 +281,7 @@ export class AdminDashboardPageComponent implements OnDestroy {
       icon: '⚡',
       difficulty: 'Menengah',
       accent: 'cyan',
-      xpReward: 150,
+      xpReward: 1000,
     });
     this.activeTab.set('categories');
     this.activeNav.set('categories');
@@ -296,7 +315,7 @@ export class AdminDashboardPageComponent implements OnDestroy {
     this.categoryForm.controls.accent.setValue(accent);
   }
 
-  saveCategory(): void {
+  async saveCategory(): Promise<void> {
     if (this.categoryForm.invalid) {
       this.categoryForm.markAllAsTouched();
       return;
@@ -313,14 +332,20 @@ export class AdminDashboardPageComponent implements OnDestroy {
     };
 
     const editingId = this.editingCategoryId();
-    if (editingId) {
-      this.playerData.updateCategory(editingId, payload);
-      this.showToast(`Kategori "${payload.name}" berhasil diperbarui!`);
-    } else {
-      this.playerData.addCategory(payload);
-      this.showToast(`Kategori "${payload.name}" berhasil dibuat!`);
+    const result = editingId
+      ? await this.playerData.updateCategory(editingId, payload)
+      : await this.playerData.addCategory(payload);
+
+    if (!result.ok) {
+      this.showToast(`Gagal menyimpan kategori: ${result.message ?? 'Coba lagi.'}`);
+      return;
     }
 
+    this.showToast(
+      editingId
+        ? `Kategori "${payload.name}" berhasil diperbarui!`
+        : `Kategori "${payload.name}" berhasil dibuat!`,
+    );
     this.closeCategoryModal();
   }
 
@@ -353,8 +378,8 @@ export class AdminDashboardPageComponent implements OnDestroy {
       label: `${account.username} (${account.email})`,
       extraNote:
         account.totalGames > 0
-          ? `Akun dan ${account.totalGames} riwayat pertandingannya akan dihapus permanen.`
-          : 'Akun ini akan dihapus permanen dari Quiztion.',
+          ? `Profil dan ${account.totalGames} riwayat pertandingannya akan dihapus.`
+          : 'Profil akun ini akan dihapus dari Quiztion.',
     });
   }
 
@@ -362,25 +387,28 @@ export class AdminDashboardPageComponent implements OnDestroy {
     this.deleteTarget.set(null);
   }
 
-  confirmDelete(): void {
+  async confirmDelete(): Promise<void> {
     const target = this.deleteTarget();
     if (!target) return;
 
     if (target.type === 'question') {
-      this.playerData.deleteQuestion(target.id);
-      this.showToast('Soal berhasil dihapus.');
+      const res = await this.playerData.deleteQuestion(target.id);
+      this.showToast(res.ok ? 'Soal berhasil dihapus.' : `Gagal menghapus soal: ${res.message}`);
     } else if (target.type === 'category') {
-      this.playerData.deleteCategory(target.id);
-      if (this.categoryFilter() === target.id) {
+      const res = await this.playerData.deleteCategory(target.id);
+      if (res.ok && this.categoryFilter() === target.id) {
         this.categoryFilter.set('all');
       }
-      this.showToast('Kategori berhasil dihapus.');
+      this.showToast(
+        res.ok ? 'Kategori berhasil dihapus.' : `Gagal menghapus kategori: ${res.message}`,
+      );
     } else {
-      const deleted = this.auth.deletePlayer(target.id);
-      if (deleted) {
-        this.playerData.clearPlayerHistory(target.id);
-        this.refreshAccountMetrics();
+      const res = await this.auth.deletePlayer(target.id);
+      if (res.ok) {
+        await this.refreshAccountMetrics();
         this.showToast(`Akun "${target.label}" berhasil dihapus.`);
+      } else {
+        this.showToast(`Gagal menghapus akun: ${res.message}`);
       }
     }
 
@@ -431,9 +459,9 @@ export class AdminDashboardPageComponent implements OnDestroy {
     this.showLogoutConfirm.set(false);
   }
 
-  confirmLogout(): void {
+  async confirmLogout(): Promise<void> {
     this.showLogoutConfirm.set(false);
-    this.auth.logout();
+    await this.auth.logout();
     this.router.navigate(['/login']);
   }
 
@@ -445,21 +473,32 @@ export class AdminDashboardPageComponent implements OnDestroy {
     this.toastMessage.set(message);
   }
 
-  private loadAccountRows(): AdminAccountRow[] {
-    return this.auth.getAllAccounts().map((account) => {
-      const games = account.role === 'player' ? this.playerData.getRecentGames(account.id) : [];
-      const stats = this.playerData.computeStats(games);
+  private async refreshAccountMetrics(): Promise<void> {
+    const [accounts, summaries] = await Promise.all([
+      this.auth.fetchAllAccounts(),
+      this.playerData.fetchAllGameSummaries(),
+    ]);
+
+    const rows: AdminAccountRow[] = accounts.map((account) => {
+      if (account.role !== 'player') {
+        return { ...account, totalGames: 0, totalScore: 0, accuracy: 0 };
+      }
+
+      const mine = summaries.filter((s) => s.userId === account.id);
+      const totalGames = mine.length;
+      const totalScore = mine.reduce((sum, s) => sum + s.score, 0);
+      const totalCorrect = mine.reduce((sum, s) => sum + s.correctAnswers, 0);
+      const totalQuestions = mine.reduce((sum, s) => sum + s.totalQuestions, 0);
+      const accuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+
       return {
         ...account,
-        totalGames: stats.totalGames,
-        totalScore: stats.totalScore,
-        accuracy: stats.accuracy,
+        totalGames,
+        totalScore,
+        accuracy,
       };
     });
-  }
 
-  private refreshAccountMetrics(): void {
-    this.accountRows.set(this.loadAccountRows());
-    this.totalUsers.set(this.auth.getTotalUsers());
+    this.accountRows.set(rows);
   }
 }

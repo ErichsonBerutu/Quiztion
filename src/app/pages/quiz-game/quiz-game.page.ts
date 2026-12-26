@@ -92,7 +92,7 @@ export class QuizGamePageComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const catId = params.get('categoryId') ?? 'science';
-      this.startRound(catId);
+      void this.startRound(catId);
     });
   }
 
@@ -132,10 +132,20 @@ export class QuizGamePageComponent implements OnInit, OnDestroy {
     }
   }
 
-  startRound(categoryId?: string): void {
-    const targetId = categoryId ?? this.category()?.id ?? 'science';
-    const foundCategory =
-      this.playerData.getCategoryById(targetId) ?? this.playerData.getCategories()[0];
+  async startRound(categoryId?: string): Promise<void> {
+    this.clearTimer();
+
+    if (this.playerData.getCategories().length === 0) {
+      await this.playerData.refreshCatalog();
+    }
+
+    const categories = this.playerData.getCategories();
+    if (categories.length === 0) {
+      return;
+    }
+
+    const targetId = categoryId ?? this.category()?.id ?? categories[0].id;
+    const foundCategory = this.playerData.getCategoryById(targetId) ?? categories[0];
     const bank = this.playerData.getQuestionsByCategory(foundCategory.id);
     const randomized = shuffleQuestions(bank).slice(0, QUESTIONS_PER_ROUND);
 
@@ -210,7 +220,7 @@ export class QuizGamePageComponent implements OnInit, OnDestroy {
     return value.toLocaleString('id-ID');
   }
 
-  private finishRound(): void {
+  private async finishRound(): Promise<void> {
     this.clearTimer();
     this.gameFinished.set(true);
 
@@ -221,12 +231,7 @@ export class QuizGamePageComponent implements OnInit, OnDestroy {
     const cat = this.category();
     if (!user || !cat) return;
 
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-
-    this.playerData.recordGameResult(user.id, {
-      id: `g-${Date.now()}`,
+    await this.playerData.recordGameResult(user.id, {
       categoryId: cat.id,
       categoryName: cat.name,
       categoryIcon: cat.icon,
@@ -235,7 +240,6 @@ export class QuizGamePageComponent implements OnInit, OnDestroy {
       correctAnswers: this.correctCount(),
       totalQuestions: this.totalQuestions(),
       accuracy: this.accuracyPercent(),
-      playedAt: `Hari ini, ${hh}:${mm}`,
     });
   }
 

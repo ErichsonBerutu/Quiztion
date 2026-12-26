@@ -8,12 +8,9 @@ export interface QuiztionUser {
   createdAt: string;
 }
 
-export interface StoredAccount extends QuiztionUser {
-  password: string;
-}
-
 export interface AuthResult {
   ok: boolean;
   message: string;
   user?: QuiztionUser;
+  needsEmailConfirmation?: boolean;
 }

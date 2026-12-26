@@ -1,7 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { LogoutConfirmDialogComponent } from '../../components/logout-confirm-dialog/logout-confirm-dialog.component';
-import { DifficultyLevel, QuizCategory } from '../../models/quiz.model';
+import { DifficultyLevel, QuizCategory, RecentGame } from '../../models/quiz.model';
 import { AuthService } from '../../services/auth.service';
 import { PlayerDataService } from '../../services/player-data.service';
 
@@ -12,39 +12,61 @@ type DifficultyFilter = 'Semua' | DifficultyLevel;
   imports: [LogoutConfirmDialogComponent],
   templateUrl: './player-dashboard.page.html',
 })
-export class PlayerDashboardPageComponent {
+export class PlayerDashboardPageComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly playerData = inject(PlayerDataService);
   private readonly router = inject(Router);
 
   readonly user = this.auth.currentUser;
-  readonly categories = this.playerData.getCategories();
   readonly difficultyFilters: DifficultyFilter[] = ['Semua', 'Mudah', 'Menengah', 'Sulit'];
 
-  readonly activeFilter = signal<DifficultyFilter>('Semua');
-  readonly selectedCategory = signal<QuizCategory | null>(this.categories[0] ?? null);
-  readonly showLogoutConfirm = signal(false);
+  readonly categories = computed(() => this.playerData.getCategories());
+  readonly recentGames = signal<RecentGame[]>([]);
+  readonly isLoading = signal(true);
 
-  readonly recentGames = computed(() => {
-    const current = this.user();
-    if (!current) return [];
-    return this.playerData.getRecentGames(current.id);
-  });
+  readonly activeFilter = signal<DifficultyFilter>('Semua');
+  readonly selectedCategory = signal<QuizCategory | null>(null);
+  readonly showLogoutConfirm = signal(false);
 
   readonly stats = computed(() => this.playerData.computeStats(this.recentGames()));
 
   readonly filteredCategories = computed(() => {
     const filter = this.activeFilter();
+    const list = this.categories();
     if (filter === 'Semua') {
-      return this.categories;
+      return list;
     }
-    return this.categories.filter((cat) => cat.difficulty === filter);
+    return list.filter((cat) => cat.difficulty === filter);
   });
 
   readonly userInitial = computed(() => {
     const name = this.user()?.username?.trim() ?? 'P';
     return name.charAt(0).toUpperCase();
   });
+
+  async ngOnInit(): Promise<void> {
+    await this.loadDashboardData();
+  }
+
+  async loadDashboardData(): Promise<void> {
+    this.isLoading.set(true);
+    try {
+      await this.playerData.refreshCatalog();
+      const current = this.user();
+      if (current) {
+        const games = await this.playerData.fetchRecentGames(current.id);
+        this.recentGames.set(games);
+      }
+
+      const available = this.filteredCategories();
+      const chosen = this.selectedCategory();
+      if (!chosen || !available.some((cat) => cat.id === chosen.id)) {
+        this.selectedCategory.set(available[0] ?? null);
+      }
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
 
   setFilter(filter: DifficultyFilter): void {
     this.activeFilter.set(filter);
@@ -66,7 +88,9 @@ export class PlayerDashboardPageComponent {
   }
 
   scrollToCategories(): void {
-    document.getElementById('category-section')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    document
+      .getElementById('category-section')
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
 
   getAccuracyTier(accuracy: number): 'high' | 'mid' | 'low' {
@@ -87,9 +111,9 @@ export class PlayerDashboardPageComponent {
     this.showLogoutConfirm.set(false);
   }
 
-  confirmLogout(): void {
+  async confirmLogout(): Promise<void> {
     this.showLogoutConfirm.set(false);
-    this.auth.logout();
+    await this.auth.logout();
     this.router.navigate(['/login']);
   }
 }

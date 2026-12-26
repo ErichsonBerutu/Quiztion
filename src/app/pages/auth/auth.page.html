@@ -235,24 +235,11 @@
             </button>
           </p>
 
-          <!-- Collapsible Demo Accounts for testing Player & Admin -->
+          <!-- Supabase Backend Info -->
           <div class="demo-box">
-            <button type="button" class="demo-toggle" (click)="showDemoHint.set(!showDemoHint())">
-              <span>{{ showDemoHint() ? 'Tutup' : 'Lihat' }} akun demo Player &amp; Admin</span>
-              <span aria-hidden="true">{{ showDemoHint() ? '▲' : '▼' }}</span>
-            </button>
-            @if (showDemoHint()) {
-              <div class="demo-creds">
-                <button type="button" class="demo-chip" (click)="fillDemo('player@quiztion.id', 'password123')">
-                  <strong>PLAYER DEMO</strong>
-                  <span>player&#64;quiztion.id</span>
-                </button>
-                <button type="button" class="demo-chip admin" (click)="fillDemo('admin@quiztion.id', 'admin123')">
-                  <strong>ADMIN DEMO</strong>
-                  <span>admin&#64;quiztion.id</span>
-                </button>
-              </div>
-            }
+            <div class="demo-toggle" style="cursor: default;">
+              <span>🔒 Terhubung ke Supabase Auth &amp; PostgreSQL</span>
+            </div>
           </div>
         } @else {
           <!-- REGISTER FORM -->

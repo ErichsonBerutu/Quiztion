@@ -137,33 +137,46 @@
         </div>
 
         <div class="category-grid">
-          @for (cat of filteredCategories(); track cat.id) {
-            <button
-              type="button"
-              [class]="'category-card cat-' + cat.accent + (selectedCategory()?.id === cat.id ? ' selected' : '')"
-              [attr.aria-pressed]="selectedCategory()?.id === cat.id"
-              (click)="selectCategory(cat)"
-            >
-              <div class="cat-top">
-                <span class="cat-icon" aria-hidden="true">{{ cat.icon }}</span>
-                <span
-                  class="cat-diff"
-                  [class.diff-mudah]="cat.difficulty === 'Mudah'"
-                  [class.diff-menengah]="cat.difficulty === 'Menengah'"
-                  [class.diff-sulit]="cat.difficulty === 'Sulit'"
-                >
-                  {{ cat.difficulty }}
-                </span>
+          @if (isLoading()) {
+            <div class="empty-recent" style="grid-column: 1 / -1;">
+              <div class="empty-icon" aria-hidden="true">⚡</div>
+              <strong>Memuat kategori dari server...</strong>
+            </div>
+          } @else {
+            @for (cat of filteredCategories(); track cat.id) {
+              <button
+                type="button"
+                [class]="'category-card cat-' + cat.accent + (selectedCategory()?.id === cat.id ? ' selected' : '')"
+                [attr.aria-pressed]="selectedCategory()?.id === cat.id"
+                (click)="selectCategory(cat)"
+              >
+                <div class="cat-top">
+                  <span class="cat-icon" aria-hidden="true">{{ cat.icon }}</span>
+                  <span
+                    class="cat-diff"
+                    [class.diff-mudah]="cat.difficulty === 'Mudah'"
+                    [class.diff-menengah]="cat.difficulty === 'Menengah'"
+                    [class.diff-sulit]="cat.difficulty === 'Sulit'"
+                  >
+                    {{ cat.difficulty }}
+                  </span>
+                </div>
+                <div>
+                  <h3 class="cat-name">{{ cat.name }}</h3>
+                  <p class="cat-tagline">{{ cat.tagline }}</p>
+                </div>
+                <div class="cat-meta">
+                  <span>{{ cat.questionCount }} soal</span>
+                  <span class="cat-xp">Maks. {{ formatNumber(cat.xpReward) }} poin</span>
+                </div>
+              </button>
+            } @empty {
+              <div class="empty-recent" style="grid-column: 1 / -1;">
+                <div class="empty-icon" aria-hidden="true">🗂️</div>
+                <strong>Belum ada kategori tersedia</strong>
+                <p>Hubungi admin untuk menambahkan kategori kuis baru.</p>
               </div>
-              <div>
-                <h3 class="cat-name">{{ cat.name }}</h3>
-                <p class="cat-tagline">{{ cat.tagline }}</p>
-              </div>
-              <div class="cat-meta">
-                <span>{{ cat.questionCount }} soal</span>
-                <span class="cat-xp">Maks. {{ formatNumber(cat.xpReward) }} poin</span>
-              </div>
-            </button>
+            }
           }
         </div>
 

@@ -1,146 +1,123 @@
-import { Injectable, signal } from '@angular/core';
-import { QUIZ_QUESTIONS } from '../data/quiz-questions.data';
-import { PlayerStats, QuizCategory, QuizQuestion, RecentGame } from '../models/quiz.model';
+import { Injectable, inject, signal } from '@angular/core';
+import {
+  DifficultyLevel,
+  NeonAccent,
+  PlayerStats,
+  QuizCategory,
+  QuizQuestion,
+  RecentGame,
+} from '../models/quiz.model';
+import { SupabaseService } from './supabase.service';
 
-const HISTORY_KEY_PREFIX = 'quiztion_history_v2_';
-const CATEGORIES_KEY = 'quiztion_categories_v1';
-const QUESTIONS_KEY = 'quiztion_questions_v2';
+interface CategoryRow {
+  id: string;
+  name: string;
+  tagline: string;
+  icon: string;
+  accent: NeonAccent;
+  difficulty: DifficultyLevel;
+  xp_reward: number;
+  created_at: string;
+}
 
-const DEFAULT_CATEGORIES: QuizCategory[] = [
-  {
-    id: 'science',
-    name: 'Sains & Space',
-    tagline: 'Planet, eksperimen seru, dan misteri alam semesta',
-    icon: '🚀',
-    accent: 'cyan',
-    questionCount: 10,
-    difficulty: 'Menengah',
-    xpReward: 1000,
-  },
-  {
-    id: 'tech',
-    name: 'Teknologi & Coding',
-    tagline: 'Gadget, AI, internet, dan logika dunia digital',
-    icon: '💻',
-    accent: 'violet',
-    questionCount: 10,
-    difficulty: 'Sulit',
-    xpReward: 1000,
-  },
-  {
-    id: 'gaming',
-    name: 'Gaming & Esports',
-    tagline: 'Tebak karakter, lore game populer, dan turnamen',
-    icon: '🎮',
-    accent: 'pink',
-    questionCount: 10,
-    difficulty: 'Mudah',
-    xpReward: 1000,
-  },
-  {
-    id: 'pop',
-    name: 'Pop Culture & Musik',
-    tagline: 'Film hits, anime, tren viral, dan lagu favorit',
-    icon: '🎧',
-    accent: 'amber',
-    questionCount: 10,
-    difficulty: 'Mudah',
-    xpReward: 1000,
-  },
-  {
-    id: 'history',
-    name: 'Sejarah & Dunia',
-    tagline: 'Peristiwa ikonik, tokoh hebat, dan budaya global',
-    icon: '🌍',
-    accent: 'lime',
-    questionCount: 10,
-    difficulty: 'Menengah',
-    xpReward: 1000,
-  },
-  {
-    id: 'logic',
-    name: 'Logika & Teka-Teki',
-    tagline: 'Uji kecepatan berpikir dengan soal jebakan seru',
-    icon: '🧠',
-    accent: 'cyan',
-    questionCount: 10,
-    difficulty: 'Sulit',
-    xpReward: 1000,
-  },
-];
+interface QuestionRow {
+  id: string;
+  category_id: string;
+  prompt: string;
+  options: [string, string, string, string];
+  correct_index: number;
+  explanation: string;
+  created_at: string;
+}
 
-const DEMO_RECENT_GAMES: RecentGame[] = [
-  {
-    id: 'g-101',
-    categoryId: 'gaming',
-    categoryName: 'Gaming & Esports',
-    categoryIcon: '🎮',
-    accent: 'pink',
-    score: 900,
-    correctAnswers: 9,
-    totalQuestions: 10,
-    accuracy: 90,
-    playedAt: 'Hari ini, 11:40',
-  },
-  {
-    id: 'g-102',
-    categoryId: 'science',
-    categoryName: 'Sains & Space',
-    categoryIcon: '🚀',
-    accent: 'cyan',
-    score: 800,
-    correctAnswers: 8,
-    totalQuestions: 10,
-    accuracy: 80,
-    playedAt: 'Hari ini, 09:15',
-  },
-  {
-    id: 'g-103',
-    categoryId: 'tech',
-    categoryName: 'Teknologi & Coding',
-    categoryIcon: '💻',
-    accent: 'violet',
-    score: 700,
-    correctAnswers: 7,
-    totalQuestions: 10,
-    accuracy: 70,
-    playedAt: 'Kemarin, 20:05',
-  },
-  {
-    id: 'g-104',
-    categoryId: 'pop',
-    categoryName: 'Pop Culture & Musik',
-    categoryIcon: '🎧',
-    accent: 'amber',
-    score: 1000,
-    correctAnswers: 10,
-    totalQuestions: 10,
-    accuracy: 100,
-    playedAt: '2 hari lalu',
-  },
-  {
-    id: 'g-105',
-    categoryId: 'logic',
-    categoryName: 'Logika & Teka-Teki',
-    categoryIcon: '🧠',
-    accent: 'cyan',
-    score: 500,
-    correctAnswers: 5,
-    totalQuestions: 10,
-    accuracy: 50,
-    playedAt: '3 hari lalu',
-  },
-];
+interface GameHistoryRow {
+  id: string;
+  user_id: string;
+  category_id: string | null;
+  category_name: string;
+  category_icon: string;
+  accent: NeonAccent;
+  score: number;
+  correct_answers: number;
+  total_questions: number;
+  accuracy: number;
+  played_at: string;
+}
+
+export interface CrudResult {
+  ok: boolean;
+  message?: string;
+}
+
+export interface AdminGameSummary {
+  userId: string;
+  score: number;
+  correctAnswers: number;
+  totalQuestions: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class PlayerDataService {
-  private readonly categoriesSignal = signal<QuizCategory[]>(this.loadCategories());
-  private readonly questionsSignal = signal<QuizQuestion[]>(this.loadQuestions());
+  private readonly supabase = inject(SupabaseService).client;
+
+  private readonly categoriesSignal = signal<QuizCategory[]>([]);
+  private readonly questionsSignal = signal<QuizQuestion[]>([]);
+  private readonly loadingSignal = signal(false);
 
   readonly categories = this.categoriesSignal.asReadonly();
   readonly questions = this.questionsSignal.asReadonly();
+  readonly loading = this.loadingSignal.asReadonly();
 
-  // ===== Read Helpers =====
+  // ===== Load & Sync from Supabase =====
+  async refreshCatalog(): Promise<void> {
+    this.loadingSignal.set(true);
+    try {
+      const [catRes, qRes] = await Promise.all([
+        this.supabase
+          .from('categories')
+          .select('id, name, tagline, icon, accent, difficulty, xp_reward, created_at')
+          .order('created_at', { ascending: true }),
+        this.supabase
+          .from('questions')
+          .select('id, category_id, prompt, options, correct_index, explanation, created_at')
+          .order('created_at', { ascending: false }),
+      ]);
+
+      const mappedQuestions: QuizQuestion[] = qRes.data
+        ? (qRes.data as QuestionRow[]).map((row) => ({
+            id: row.id,
+            categoryId: row.category_id,
+            prompt: row.prompt,
+            options: row.options,
+            correctIndex: row.correct_index,
+            explanation: row.explanation,
+          }))
+        : [];
+
+      const mappedCategories: QuizCategory[] = catRes.data
+        ? (catRes.data as CategoryRow[]).map((row) => ({
+            id: row.id,
+            name: row.name,
+            tagline: row.tagline,
+            icon: row.icon,
+            accent: row.accent,
+            difficulty: row.difficulty,
+            xpReward: row.xp_reward,
+            questionCount: mappedQuestions.filter((q) => q.categoryId === row.id).length,
+          }))
+        : [];
+
+      if (!qRes.error) {
+        this.questionsSignal.set(mappedQuestions);
+      }
+      if (!catRes.error) {
+        this.categoriesSignal.set(mappedCategories);
+      }
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
   getCategories(): QuizCategory[] {
     const questions = this.questionsSignal();
     return this.categoriesSignal().map((cat) => ({
@@ -153,49 +130,17 @@ export class PlayerDataService {
     return this.getCategories().find((cat) => cat.id === categoryId);
   }
 
-  getAllQuestions(): QuizQuestion[] {
-    return this.questionsSignal();
-  }
-
   getQuestionsByCategory(categoryId: string): QuizQuestion[] {
     return this.questionsSignal().filter((question) => question.categoryId === categoryId);
   }
 
-  getTotalGamesCount(): number {
-    let total = 0;
-    let foundDemoHistory = false;
-
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith(HISTORY_KEY_PREFIX)) continue;
-        if (key === `${HISTORY_KEY_PREFIX}demo-player-1`) {
-          foundDemoHistory = true;
-        }
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          total += parsed.length;
-        }
-      }
-    } catch {
-      return DEMO_RECENT_GAMES.length;
-    }
-
-    if (!foundDemoHistory) {
-      total += DEMO_RECENT_GAMES.length;
-    }
-
-    return total;
-  }
-
   // ===== Category CRUD =====
-  addCategory(input: Omit<QuizCategory, 'id' | 'questionCount'>): QuizCategory {
-    const baseId = input.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'category';
+  async addCategory(input: Omit<QuizCategory, 'id' | 'questionCount'>): Promise<CrudResult> {
+    const baseId =
+      input.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'category';
     const existingIds = new Set(this.categoriesSignal().map((c) => c.id));
     let uniqueId = baseId;
     let counter = 2;
@@ -203,117 +148,180 @@ export class PlayerDataService {
       uniqueId = `${baseId}-${counter++}`;
     }
 
-    const created: QuizCategory = {
-      ...input,
+    const { error } = await this.supabase.from('categories').insert({
       id: uniqueId,
-      questionCount: 0,
-    };
+      name: input.name,
+      tagline: input.tagline,
+      icon: input.icon,
+      accent: input.accent,
+      difficulty: input.difficulty,
+      xp_reward: input.xpReward,
+    });
 
-    const next = [...this.categoriesSignal(), created];
-    this.categoriesSignal.set(next);
-    this.saveToStorage(CATEGORIES_KEY, next);
-    return created;
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+
+    await this.refreshCatalog();
+    return { ok: true };
   }
 
-  updateCategory(id: string, patch: Omit<QuizCategory, 'id' | 'questionCount'>): boolean {
-    const current = this.categoriesSignal();
-    const index = current.findIndex((cat) => cat.id === id);
-    if (index === -1) return false;
+  async updateCategory(
+    id: string,
+    patch: Omit<QuizCategory, 'id' | 'questionCount'>,
+  ): Promise<CrudResult> {
+    const { error } = await this.supabase
+      .from('categories')
+      .update({
+        name: patch.name,
+        tagline: patch.tagline,
+        icon: patch.icon,
+        accent: patch.accent,
+        difficulty: patch.difficulty,
+        xp_reward: patch.xpReward,
+      })
+      .eq('id', id);
 
-    const updated: QuizCategory = {
-      ...current[index],
-      ...patch,
-    };
-    const next = [...current];
-    next[index] = updated;
-    this.categoriesSignal.set(next);
-    this.saveToStorage(CATEGORIES_KEY, next);
-    return true;
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+
+    await this.refreshCatalog();
+    return { ok: true };
   }
 
-  deleteCategory(id: string): boolean {
-    const current = this.categoriesSignal();
-    if (!current.some((cat) => cat.id === id)) return false;
+  async deleteCategory(id: string): Promise<CrudResult> {
+    const { error } = await this.supabase.from('categories').delete().eq('id', id);
+    if (error) {
+      return { ok: false, message: error.message };
+    }
 
-    const nextCategories = current.filter((cat) => cat.id !== id);
-    const nextQuestions = this.questionsSignal().filter((q) => q.categoryId !== id);
-
-    this.categoriesSignal.set(nextCategories);
-    this.questionsSignal.set(nextQuestions);
-    this.saveToStorage(CATEGORIES_KEY, nextCategories);
-    this.saveToStorage(QUESTIONS_KEY, nextQuestions);
-    return true;
+    await this.refreshCatalog();
+    return { ok: true };
   }
 
   // ===== Question CRUD =====
-  addQuestion(input: Omit<QuizQuestion, 'id'>): QuizQuestion {
-    const created: QuizQuestion = {
-      ...input,
+  async addQuestion(input: Omit<QuizQuestion, 'id'>): Promise<CrudResult> {
+    const { error } = await this.supabase.from('questions').insert({
       id: `q-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    };
-    const next = [created, ...this.questionsSignal()];
-    this.questionsSignal.set(next);
-    this.saveToStorage(QUESTIONS_KEY, next);
-    return created;
+      category_id: input.categoryId,
+      prompt: input.prompt,
+      options: input.options,
+      correct_index: input.correctIndex,
+      explanation: input.explanation,
+    });
+
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+
+    await this.refreshCatalog();
+    return { ok: true };
   }
 
-  updateQuestion(id: string, patch: Omit<QuizQuestion, 'id'>): boolean {
-    const current = this.questionsSignal();
-    const index = current.findIndex((q) => q.id === id);
-    if (index === -1) return false;
+  async updateQuestion(id: string, patch: Omit<QuizQuestion, 'id'>): Promise<CrudResult> {
+    const { error } = await this.supabase
+      .from('questions')
+      .update({
+        category_id: patch.categoryId,
+        prompt: patch.prompt,
+        options: patch.options,
+        correct_index: patch.correctIndex,
+        explanation: patch.explanation,
+      })
+      .eq('id', id);
 
-    const next = [...current];
-    next[index] = { id, ...patch };
-    this.questionsSignal.set(next);
-    this.saveToStorage(QUESTIONS_KEY, next);
-    return true;
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+
+    await this.refreshCatalog();
+    return { ok: true };
   }
 
-  deleteQuestion(id: string): boolean {
-    const current = this.questionsSignal();
-    if (!current.some((q) => q.id === id)) return false;
+  async deleteQuestion(id: string): Promise<CrudResult> {
+    const { error } = await this.supabase.from('questions').delete().eq('id', id);
+    if (error) {
+      return { ok: false, message: error.message };
+    }
 
-    const next = current.filter((q) => q.id !== id);
-    this.questionsSignal.set(next);
-    this.saveToStorage(QUESTIONS_KEY, next);
-    return true;
+    await this.refreshCatalog();
+    return { ok: true };
   }
 
   // ===== Player Match History =====
-  recordGameResult(userId: string, game: RecentGame): void {
-    const existing = this.getRecentGames(userId);
-    const updated = [game, ...existing].slice(0, 10);
-    this.saveRecentGames(userId, updated);
+  async fetchRecentGames(userId: string): Promise<RecentGame[]> {
+    const { data, error } = await this.supabase
+      .from('game_history')
+      .select(
+        'id, user_id, category_id, category_name, category_icon, accent, score, correct_answers, total_questions, accuracy, played_at',
+      )
+      .eq('user_id', userId)
+      .order('played_at', { ascending: false })
+      .limit(20);
+
+    if (error || !data) {
+      return [];
+    }
+
+    return (data as GameHistoryRow[]).map((row) => ({
+      id: row.id,
+      categoryId: row.category_id ?? '',
+      categoryName: row.category_name,
+      categoryIcon: row.category_icon,
+      accent: row.accent,
+      score: row.score,
+      correctAnswers: row.correct_answers,
+      totalQuestions: row.total_questions,
+      accuracy: row.accuracy,
+      playedAt: this.formatPlayedAt(row.played_at),
+    }));
   }
 
-  clearPlayerHistory(userId: string): void {
-    try {
-      localStorage.removeItem(`${HISTORY_KEY_PREFIX}${userId}`);
-    } catch {
-      // ignore storage errors
+  async fetchAllGameSummaries(): Promise<AdminGameSummary[]> {
+    const { data, error } = await this.supabase
+      .from('game_history')
+      .select('user_id, score, correct_answers, total_questions');
+
+    if (error || !data) {
+      return [];
     }
+
+    return (
+      data as {
+        user_id: string;
+        score: number;
+        correct_answers: number;
+        total_questions: number;
+      }[]
+    ).map((row) => ({
+      userId: row.user_id,
+      score: row.score,
+      correctAnswers: row.correct_answers,
+      totalQuestions: row.total_questions,
+    }));
   }
 
-  getRecentGames(userId: string): RecentGame[] {
-    const key = `${HISTORY_KEY_PREFIX}${userId}`;
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed as RecentGame[];
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
+  async recordGameResult(
+    userId: string,
+    game: Omit<RecentGame, 'id' | 'playedAt'>,
+  ): Promise<CrudResult> {
+    const { error } = await this.supabase.from('game_history').insert({
+      user_id: userId,
+      category_id: game.categoryId || null,
+      category_name: game.categoryName,
+      category_icon: game.categoryIcon,
+      accent: game.accent,
+      score: game.score,
+      correct_answers: game.correctAnswers,
+      total_questions: game.totalQuestions,
+      accuracy: game.accuracy,
+    });
 
-    if (userId === 'demo-player-1') {
-      this.saveRecentGames(userId, DEMO_RECENT_GAMES);
-      return [...DEMO_RECENT_GAMES];
+    if (error) {
+      return { ok: false, message: error.message };
     }
-
-    return [];
+    return { ok: true };
   }
 
   computeStats(games: RecentGame[]): PlayerStats {
@@ -352,51 +360,30 @@ export class PlayerDataService {
     };
   }
 
-  private loadCategories(): QuizCategory[] {
-    try {
-      const raw = localStorage.getItem(CATEGORIES_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed as QuizCategory[];
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
-    this.saveToStorage(CATEGORIES_KEY, DEFAULT_CATEGORIES);
-    return DEFAULT_CATEGORIES.map((c) => ({ ...c }));
-  }
+  private formatPlayedAt(isoString: string): string {
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return '-';
 
-  private loadQuestions(): QuizQuestion[] {
-    try {
-      const raw = localStorage.getItem(QUESTIONS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed as QuizQuestion[];
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
-    const seeded = QUIZ_QUESTIONS.map((q) => ({
-      ...q,
-      options: [...q.options] as [string, string, string, string],
-    }));
-    this.saveToStorage(QUESTIONS_KEY, seeded);
-    return seeded;
-  }
+    const now = new Date();
+    const isToday =
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate();
 
-  private saveRecentGames(userId: string, games: RecentGame[]): void {
-    this.saveToStorage(`${HISTORY_KEY_PREFIX}${userId}`, games);
-  }
+    const time = date.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
-  private saveToStorage(key: string, value: unknown): void {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // ignore storage errors
+    if (isToday) {
+      return `Hari ini, ${time}`;
     }
+
+    const dateLabel = date.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    return `${dateLabel}, ${time}`;
   }
 }

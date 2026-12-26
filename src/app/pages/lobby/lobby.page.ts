@@ -23,9 +23,9 @@ export class LobbyPageComponent {
     this.showLogoutConfirm.set(false);
   }
 
-  confirmLogout(): void {
+  async confirmLogout(): Promise<void> {
     this.showLogoutConfirm.set(false);
-    this.auth.logout();
+    await this.auth.logout();
     this.router.navigate(['/login']);
   }
 }
