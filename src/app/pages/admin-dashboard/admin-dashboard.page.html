@@ -1,0 +1,667 @@
+<div class="sidebar-layout">
+  <!-- Background Ambient Layers -->
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="orb orb-cyan" aria-hidden="true"></div>
+  <div class="orb orb-pink" aria-hidden="true"></div>
+  <div class="orb orb-violet" aria-hidden="true"></div>
+
+  <!-- Mobile Top Header -->
+  <header class="mobile-topbar">
+    <div class="brand-row dash-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="quiztionMobAdminGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00F0FF" />
+              <stop offset="0.52" stop-color="#9B5CFF" />
+              <stop offset="1" stop-color="#FF2E93" />
+            </linearGradient>
+          </defs>
+          <circle cx="17" cy="17" r="10.5" stroke="url(#quiztionMobAdminGrad)" stroke-width="3.6" />
+          <path d="M23.5 23.5L30.5 30.5" stroke="#FF2E93" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M18.2 10.5L13.5 18H17.6L16 23.5L21 15.8H16.9L18.2 10.5Z" fill="#B8FF00" />
+        </svg>
+      </div>
+      <span class="brand-wordmark">QUIZTION</span>
+    </div>
+    <button type="button" class="mobile-menu-btn" (click)="toggleSidebar()" aria-label="Buka menu navigasi">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- Mobile Backdrop -->
+  <div class="sidebar-backdrop" [class.open]="sidebarOpen()" (click)="closeSidebar()" aria-hidden="true"></div>
+
+  <!-- Left Sidebar Navbar -->
+  <aside class="neon-sidebar admin-sidebar" [class.open]="sidebarOpen()" aria-label="Navigasi Admin">
+    <div class="sidebar-brand-row">
+      <div class="brand-row dash-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="quiztionAdminGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#00F0FF" />
+                <stop offset="0.52" stop-color="#9B5CFF" />
+                <stop offset="1" stop-color="#FF2E93" />
+              </linearGradient>
+            </defs>
+            <circle cx="17" cy="17" r="10.5" stroke="url(#quiztionAdminGrad)" stroke-width="3.6" />
+            <path d="M23.5 23.5L30.5 30.5" stroke="#FF2E93" stroke-width="3.8" stroke-linecap="round" />
+            <path d="M18.2 10.5L13.5 18H17.6L16 23.5L21 15.8H16.9L18.2 10.5Z" fill="#B8FF00" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-wordmark">QUIZTION</span>
+          <span class="brand-sub">Admin Panel</span>
+        </div>
+      </div>
+      <button type="button" class="sidebar-close-btn" (click)="closeSidebar()" aria-label="Tutup menu">✕</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Kontrol Arena</div>
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeNav() === 'overview'"
+        (click)="navigateSection('overview')"
+      >
+        <span class="sidebar-link-icon" aria-hidden="true">📊</span>
+        <span class="sidebar-link-text">Overview</span>
+      </button>
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeNav() === 'questions'"
+        (click)="navigateSection('questions')"
+      >
+        <span class="sidebar-link-icon" aria-hidden="true">❓</span>
+        <span class="sidebar-link-text">Questions</span>
+        <span class="sidebar-badge">{{ totalQuestions() }}</span>
+      </button>
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeNav() === 'categories'"
+        (click)="navigateSection('categories')"
+      >
+        <span class="sidebar-link-icon" aria-hidden="true">🗂️</span>
+        <span class="sidebar-link-text">Categories</span>
+        <span class="sidebar-badge">{{ totalCategories() }}</span>
+      </button>
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeNav() === 'accounts'"
+        data-nav="accounts"
+        (click)="navigateSection('accounts')"
+      >
+        <span class="sidebar-link-icon" aria-hidden="true">👥</span>
+        <span class="sidebar-link-text">Accounts</span>
+        <span class="sidebar-badge">{{ totalAccounts() }}</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user-card">
+        <span class="nav-avatar" aria-hidden="true">{{ userInitial() }}</span>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">{{ user()?.username ?? 'Admin' }}</div>
+          <div class="sidebar-user-role">🛡️ Administrator</div>
+        </div>
+      </div>
+      <button type="button" class="nav-logout-btn" (click)="openLogoutConfirm()">
+        <span aria-hidden="true">🚪</span>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="sidebar-main">
+    <div class="sidebar-content-inner" id="admin-overview">
+    <!-- Admin Hero Banner -->
+    <section class="admin-hero" aria-label="Admin control center">
+      <div class="welcome-inner">
+        <div class="welcome-copy">
+          <div class="welcome-meta">
+            <span class="admin-badge-pill">⚡ Command Center</span>
+          </div>
+          <h1 class="welcome-title">
+            Kelola Arena <span class="grad-name">Quiztion</span>
+          </h1>
+          <p class="welcome-sub">
+            Atur bank soal, kategori kuis, dan pantau aktivitas pemain secara real-time. Setiap perubahan langsung tersinkron ke halaman Player!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-4. Overview Stats: Total Users, Total Questions, Total Categories, Total Games -->
+    <section class="stats-grid" aria-label="Statistik platform Quiztion">
+      <article class="stat-card accent-cyan" data-stat="total-users">
+        <div class="stat-top">
+          <span class="stat-label">Total Users</span>
+          <span class="stat-icon-box" aria-hidden="true">👥</span>
+        </div>
+        <div class="stat-value">{{ formatNumber(totalUsers()) }}</div>
+        <div class="stat-foot">Akun player &amp; admin terdaftar</div>
+      </article>
+
+      <article class="stat-card accent-violet" data-stat="total-questions">
+        <div class="stat-top">
+          <span class="stat-label">Total Questions</span>
+          <span class="stat-icon-box" aria-hidden="true">❓</span>
+        </div>
+        <div class="stat-value">{{ formatNumber(totalQuestions()) }}</div>
+        <div class="stat-foot">Soal aktif siap dimainkan</div>
+      </article>
+
+      <article class="stat-card accent-amber" data-stat="total-categories">
+        <div class="stat-top">
+          <span class="stat-label">Total Categories</span>
+          <span class="stat-icon-box" aria-hidden="true">🗂️</span>
+        </div>
+        <div class="stat-value">{{ formatNumber(totalCategories()) }}</div>
+        <div class="stat-foot">Arena topik kuis tersedia</div>
+      </article>
+
+      <article class="stat-card accent-lime" data-stat="total-games">
+        <div class="stat-top">
+          <span class="stat-label">Total Games</span>
+          <span class="stat-icon-box" aria-hidden="true">🎮</span>
+        </div>
+        <div class="stat-value">{{ formatNumber(totalGames()) }}</div>
+        <div class="stat-foot">Total ronde telah dimainkan</div>
+      </article>
+    </section>
+
+    @if (toastMessage(); as msg) {
+      <div class="admin-toast" role="status">
+        <span>✓ {{ msg }}</span>
+        <button type="button" class="notice-close" (click)="toastMessage.set(null)" aria-label="Tutup notifikasi">✕</button>
+      </div>
+    }
+
+    <!-- Management Tabs -->
+    <div class="admin-tabs-bar" id="admin-mgmt-section">
+      <div class="admin-tabs" role="tablist" aria-label="Menu manajemen admin">
+        <button
+          type="button"
+          role="tab"
+          class="admin-tab-btn"
+          [class.active]="activeTab() === 'questions'"
+          [attr.aria-selected]="activeTab() === 'questions'"
+          data-tab="questions"
+          (click)="setTab('questions')"
+        >
+          <span>Question Management</span>
+          <span class="tab-count">{{ totalQuestions() }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="admin-tab-btn"
+          [class.active]="activeTab() === 'categories'"
+          [attr.aria-selected]="activeTab() === 'categories'"
+          data-tab="categories"
+          (click)="setTab('categories')"
+        >
+          <span>Category Management</span>
+          <span class="tab-count">{{ totalCategories() }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="admin-tab-btn"
+          [class.active]="activeTab() === 'accounts'"
+          [attr.aria-selected]="activeTab() === 'accounts'"
+          data-tab="accounts"
+          (click)="setTab('accounts')"
+        >
+          <span>Accounts</span>
+          <span class="tab-count">{{ totalAccounts() }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. Question Management -->
+    @if (activeTab() === 'questions') {
+      <section class="panel-card admin-panel" aria-label="Question management">
+        <div class="admin-toolbar">
+          <div class="admin-filters">
+            <input
+              type="search"
+              class="admin-search"
+              placeholder="Cari soal, opsi, atau penjelasan..."
+              [value]="searchQuery()"
+              (input)="onSearchInput($event)"
+            />
+            <select
+              class="admin-select"
+              aria-label="Filter kategori"
+              [value]="categoryFilter()"
+              (change)="onCategoryFilterChange($event)"
+            >
+              <option value="all">Semua Kategori</option>
+              @for (cat of categories(); track cat.id) {
+                <option [value]="cat.id">{{ cat.icon }} {{ cat.name }}</option>
+              }
+            </select>
+          </div>
+          <button type="button" class="admin-add-btn" (click)="openAddQuestion()">
+            <span>+ Tambah Soal</span>
+          </button>
+        </div>
+
+        @if (filteredQuestions().length > 0) {
+          <div class="question-mgmt-list">
+            @for (q of filteredQuestions(); track q.id; let i = $index) {
+              <article class="q-mgmt-card">
+                <div class="q-mgmt-head">
+                  <div class="q-mgmt-tags">
+                    <span class="q-index-tag">#{{ i + 1 }}</span>
+                    <span class="q-cat-tag">{{ getCategoryLabel(q.categoryId) }}</span>
+                  </div>
+                  <div class="mgmt-actions">
+                    <button type="button" class="icon-action-btn edit" (click)="openEditQuestion(q)">
+                      Edit
+                    </button>
+                    <button type="button" class="icon-action-btn delete" (click)="askDeleteQuestion(q)">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+
+                <h3 class="q-mgmt-prompt">{{ q.prompt }}</h3>
+
+                <div class="q-mgmt-options">
+                  @for (opt of q.options; track $index) {
+                    <div class="q-opt-pill" [class.correct]="$index === q.correctIndex">
+                      <strong>{{ optionKeys[$index] }}.</strong> {{ opt }}
+                      @if ($index === q.correctIndex) {
+                        <span aria-label="Benar"> ✓</span>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <p class="q-mgmt-exp">💡 {{ q.explanation }}</p>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-recent">
+            <div class="empty-icon" aria-hidden="true">🔍</div>
+            <strong>Tidak ada soal yang cocok</strong>
+            <p>Ubah kata kunci pencarian atau tambahkan soal baru untuk kategori ini.</p>
+          </div>
+        }
+      </section>
+    } @else if (activeTab() === 'categories') {
+      <!-- 6. Category Management -->
+      <section class="panel-card admin-panel" aria-label="Category management">
+        <div class="admin-toolbar">
+          <div>
+            <h2 class="panel-title">Daftar Kategori Kuis</h2>
+            <p class="panel-sub">Kelola topik, tingkat kesulitan, warna neon, dan reward XP tiap kategori</p>
+          </div>
+          <button type="button" class="admin-add-btn" (click)="openAddCategory()">
+            <span>+ Tambah Kategori</span>
+          </button>
+        </div>
+
+        @if (categories().length > 0) {
+          <div class="cat-mgmt-grid">
+            @for (cat of categories(); track cat.id) {
+              <article [class]="'cat-mgmt-card cat-' + cat.accent">
+                <div class="cat-top">
+                  <span class="cat-icon" aria-hidden="true">{{ cat.icon }}</span>
+                  <span
+                    class="cat-diff"
+                    [class.diff-mudah]="cat.difficulty === 'Mudah'"
+                    [class.diff-menengah]="cat.difficulty === 'Menengah'"
+                    [class.diff-sulit]="cat.difficulty === 'Sulit'"
+                  >
+                    {{ cat.difficulty }}
+                  </span>
+                </div>
+                <div>
+                  <h3 class="cat-name">{{ cat.name }}</h3>
+                  <p class="cat-tagline">{{ cat.tagline }}</p>
+                </div>
+                <div class="cat-mgmt-foot">
+                  <div>
+                    <span class="cat-xp">+{{ cat.xpReward }} XP</span>
+                    <span style="margin-left: 0.5rem; font-size: 0.74rem; color: var(--text-muted); font-weight: 700;">
+                      • {{ cat.questionCount }} soal
+                    </span>
+                  </div>
+                  <div class="mgmt-actions">
+                    <button type="button" class="icon-action-btn edit" (click)="openEditCategory(cat)">
+                      Edit
+                    </button>
+                    <button type="button" class="icon-action-btn delete" (click)="askDeleteCategory(cat)">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-recent">
+            <div class="empty-icon" aria-hidden="true">🗂️</div>
+            <strong>Belum ada kategori</strong>
+            <p>Klik "+ Tambah Kategori" untuk membuat arena kuis baru.</p>
+          </div>
+        }
+      </section>
+    } @else {
+      <!-- 7. Accounts Management (Player & Admin) -->
+      <section class="panel-card admin-panel" aria-label="Daftar semua akun">
+        <div class="admin-toolbar">
+          <div class="admin-filters">
+            <input
+              type="search"
+              class="admin-search"
+              placeholder="Cari username, email, atau role..."
+              [value]="accountSearchQuery()"
+              (input)="onAccountSearchInput($event)"
+            />
+            <div class="filter-chips" role="group" aria-label="Filter role akun">
+              <button
+                type="button"
+                class="filter-chip"
+                [class.active]="accountRoleFilter() === 'all'"
+                (click)="setAccountRoleFilter('all')"
+              >
+                Semua
+              </button>
+              <button
+                type="button"
+                class="filter-chip"
+                [class.active]="accountRoleFilter() === 'player'"
+                (click)="setAccountRoleFilter('player')"
+              >
+                Player
+              </button>
+              <button
+                type="button"
+                class="filter-chip"
+                [class.active]="accountRoleFilter() === 'admin'"
+                (click)="setAccountRoleFilter('admin')"
+              >
+                Admin
+              </button>
+            </div>
+          </div>
+        </div>
+
+        @if (filteredAccounts().length > 0) {
+          <div class="player-mgmt-list">
+            @for (account of filteredAccounts(); track account.id) {
+              <article
+                class="player-mgmt-row"
+                [class.is-admin]="account.role === 'admin'"
+                [attr.data-account-id]="account.id"
+              >
+                <div class="player-identity">
+                  <span
+                    class="player-avatar-lg"
+                    [class.is-admin]="account.role === 'admin'"
+                    aria-hidden="true"
+                  >
+                    {{ getInitial(account.username) }}
+                  </span>
+                  <div class="player-meta-text">
+                    <div class="player-name-line">
+                      <span class="player-username">{{ account.username }}</span>
+                      <span class="player-role-chip" [class.is-admin]="account.role === 'admin'">
+                        {{ account.role === 'admin' ? '🛡️ Admin' : 'Player' }}
+                      </span>
+                    </div>
+                    <div class="player-email">{{ account.email }}</div>
+                    <div class="player-joined">Bergabung: {{ formatJoinDate(account.createdAt) }}</div>
+                  </div>
+                </div>
+
+                @if (account.role === 'player') {
+                  <div class="player-mini-stats">
+                    <div class="player-mini-stat">
+                      <div class="player-mini-val">{{ account.totalGames }}</div>
+                      <div class="player-mini-lbl">Games</div>
+                    </div>
+                    <div class="player-mini-stat">
+                      <div class="player-mini-val cyan">{{ formatNumber(account.totalScore) }}</div>
+                      <div class="player-mini-lbl">XP</div>
+                    </div>
+                    <div class="player-mini-stat">
+                      <div class="player-mini-val lime">{{ account.accuracy }}%</div>
+                      <div class="player-mini-lbl">Akurasi</div>
+                    </div>
+                  </div>
+
+                  <div class="mgmt-actions">
+                    <button
+                      type="button"
+                      class="icon-action-btn delete"
+                      [attr.data-delete-account]="account.id"
+                      (click)="askDeleteAccount(account)"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                } @else {
+                  <span class="account-protected-chip">
+                    {{ account.id === user()?.id ? 'Akun Aktif' : 'Dilindungi' }}
+                  </span>
+                }
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-recent">
+            <div class="empty-icon" aria-hidden="true">👥</div>
+            <strong>Tidak ada akun yang cocok</strong>
+            <p>
+              @if (accountSearchQuery()) {
+                Tidak ditemukan akun dengan kata kunci "{{ accountSearchQuery() }}".
+              } @else {
+                Semua akun player dan admin yang terdaftar akan muncul otomatis di sini.
+              }
+            </p>
+          </div>
+        }
+      </section>
+    }
+    </div>
+  </main>
+
+  <!-- Add/Edit Question Modal -->
+  @if (showQuestionModal()) {
+    <div class="modal-backdrop" role="presentation" (click)="closeQuestionModal()">
+      <div class="admin-modal-frame" role="dialog" aria-modal="true" aria-labelledby="q-modal-title" (click)="$event.stopPropagation()">
+        <div class="admin-modal-card">
+          <div class="admin-modal-head">
+            <h2 id="q-modal-title" class="admin-modal-title">
+              {{ editingQuestionId() ? 'Edit Soal Quiztion' : 'Tambah Soal Baru' }}
+            </h2>
+            <button type="button" class="modal-x-btn" (click)="closeQuestionModal()" aria-label="Tutup">✕</button>
+          </div>
+
+          <form class="admin-form-grid" [formGroup]="questionForm" (ngSubmit)="saveQuestion()">
+            <div class="field-group">
+              <label class="field-label" for="q-cat">Kategori</label>
+              <select id="q-cat" class="admin-select" style="width: 100%;" formControlName="categoryId">
+                @for (cat of categories(); track cat.id) {
+                  <option [value]="cat.id">{{ cat.icon }} {{ cat.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="q-prompt">Pertanyaan</label>
+              <textarea id="q-prompt" class="admin-textarea" formControlName="prompt" placeholder="Tulis pertanyaan kuis yang menarik..."></textarea>
+            </div>
+
+            <div class="admin-form-row">
+              <div class="field-group">
+                <label class="field-label" for="q-opt-a">Pilihan A</label>
+                <input id="q-opt-a" type="text" class="admin-input" formControlName="optionA" placeholder="Jawaban A" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="q-opt-b">Pilihan B</label>
+                <input id="q-opt-b" type="text" class="admin-input" formControlName="optionB" placeholder="Jawaban B" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="q-opt-c">Pilihan C</label>
+                <input id="q-opt-c" type="text" class="admin-input" formControlName="optionC" placeholder="Jawaban C" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="q-opt-d">Pilihan D</label>
+                <input id="q-opt-d" type="text" class="admin-input" formControlName="optionD" placeholder="Jawaban D" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="q-correct">Jawaban Benar</label>
+              <select id="q-correct" class="admin-select" style="width: 100%;" formControlName="correctIndex">
+                <option [value]="0">Pilihan A</option>
+                <option [value]="1">Pilihan B</option>
+                <option [value]="2">Pilihan C</option>
+                <option [value]="3">Pilihan D</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="q-exp">Penjelasan Singkat</label>
+              <input id="q-exp" type="text" class="admin-input" formControlName="explanation" placeholder="Kenapa jawaban tersebut benar?" />
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="modal-btn cancel" (click)="closeQuestionModal()">Batal</button>
+              <button type="submit" class="cta-glow-btn" style="justify-content: center;">Simpan Soal</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Add/Edit Category Modal -->
+  @if (showCategoryModal()) {
+    <div class="modal-backdrop" role="presentation" (click)="closeCategoryModal()">
+      <div class="admin-modal-frame" role="dialog" aria-modal="true" aria-labelledby="c-modal-title" (click)="$event.stopPropagation()">
+        <div class="admin-modal-card">
+          <div class="admin-modal-head">
+            <h2 id="c-modal-title" class="admin-modal-title">
+              {{ editingCategoryId() ? 'Edit Kategori' : 'Tambah Kategori Baru' }}
+            </h2>
+            <button type="button" class="modal-x-btn" (click)="closeCategoryModal()" aria-label="Tutup">✕</button>
+          </div>
+
+          <form class="admin-form-grid" [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+            <div class="field-group">
+              <label class="field-label" for="c-name">Nama Kategori</label>
+              <input id="c-name" type="text" class="admin-input" formControlName="name" placeholder="Contoh: Anime & Manga" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="c-tagline">Deskripsi Singkat</label>
+              <input id="c-tagline" type="text" class="admin-input" formControlName="tagline" placeholder="Ringkasan topik seru untuk pemain" />
+            </div>
+
+            <div class="admin-form-row">
+              <div class="field-group">
+                <label class="field-label" for="c-diff">Tingkat Kesulitan</label>
+                <select id="c-diff" class="admin-select" style="width: 100%;" formControlName="difficulty">
+                  @for (diff of difficultyOptions; track diff) {
+                    <option [value]="diff">{{ diff }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="c-xp">Reward XP</label>
+                <input id="c-xp" type="number" class="admin-input" formControlName="xpReward" min="50" max="1000" step="10" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Pilih Ikon</span>
+              <div class="emoji-picker">
+                @for (emoji of emojiOptions; track emoji) {
+                  <button
+                    type="button"
+                    class="emoji-btn"
+                    [class.active]="categoryForm.controls.icon.value === emoji"
+                    (click)="pickCategoryEmoji(emoji)"
+                  >
+                    {{ emoji }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Warna Aksen Neon</span>
+              <div class="accent-picker">
+                @for (acc of accentOptions; track acc) {
+                  <button
+                    type="button"
+                    [class]="'accent-dot-btn dot-' + acc + (categoryForm.controls.accent.value === acc ? ' active' : '')"
+                    [attr.aria-label]="'Pilih warna ' + acc"
+                    (click)="pickCategoryAccent(acc)"
+                  ></button>
+                }
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="modal-btn cancel" (click)="closeCategoryModal()">Batal</button>
+              <button type="submit" class="cta-glow-btn" style="justify-content: center;">Simpan Kategori</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal -->
+  @if (deleteTarget(); as target) {
+    <div class="modal-backdrop" role="presentation" (click)="cancelDelete()">
+      <div class="modal-frame" role="dialog" aria-modal="true" aria-labelledby="del-modal-title" (click)="$event.stopPropagation()">
+        <div class="modal-card">
+          <div class="modal-icon" aria-hidden="true">🗑️</div>
+          <h2 id="del-modal-title" class="modal-title">
+            Hapus {{ target.type === 'question' ? 'Soal' : target.type === 'category' ? 'Kategori' : 'Akun' }}?
+          </h2>
+          <p class="modal-desc">
+            Yakin ingin menghapus <strong>"{{ target.label }}"</strong>?
+            @if (target.extraNote) {
+              <br />{{ target.extraNote }}
+            }
+          </p>
+          <div class="modal-actions">
+            <button type="button" class="modal-btn cancel" (click)="cancelDelete()">Batal</button>
+            <button type="button" class="modal-btn danger" data-dialog="confirm-delete" (click)="confirmDelete()">
+              Ya, Hapus
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Logout Confirmation Dialog -->
+  @if (showLogoutConfirm()) {
+    <app-logout-confirm-dialog
+      [username]="user()?.username ?? ''"
+      (cancelled)="cancelLogout()"
+      (confirmed)="confirmLogout()"
+    />
+  }
+</div>

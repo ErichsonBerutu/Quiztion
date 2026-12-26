@@ -1,0 +1,46 @@
+<div
+  class="modal-backdrop"
+  role="presentation"
+  (click)="onBackdropClick($event)"
+>
+  <div
+    class="modal-frame"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="logout-dialog-title"
+    aria-describedby="logout-dialog-desc"
+  >
+    <div class="modal-card">
+      <div class="modal-icon" aria-hidden="true">🚪</div>
+
+      <h2 id="logout-dialog-title" class="modal-title">Keluar dari Quiztion?</h2>
+
+      <p id="logout-dialog-desc" class="modal-desc">
+        @if (username()) {
+          Kamu akan keluar dari sesi <strong>{{ username() }}</strong>. Progres dan riwayat permainanmu tetap tersimpan aman.
+        } @else {
+          Kamu yakin ingin keluar dari sesi saat ini? Progres dan riwayat permainanmu tetap tersimpan aman.
+        }
+      </p>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="modal-btn cancel"
+          data-dialog="cancel-logout"
+          (click)="cancelled.emit()"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          class="modal-btn danger"
+          data-dialog="confirm-logout"
+          (click)="confirmed.emit()"
+        >
+          Ya, Logout
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

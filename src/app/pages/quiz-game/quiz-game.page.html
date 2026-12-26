@@ -1,0 +1,207 @@
+<main class="game-scene">
+  <!-- Background Ambient Layers -->
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="orb orb-cyan" aria-hidden="true"></div>
+  <div class="orb orb-pink" aria-hidden="true"></div>
+  <div class="orb orb-violet" aria-hidden="true"></div>
+
+  <div class="game-container">
+    <!-- Top HUD: Back, Category, Question Number, Current Score -->
+    <header class="game-hud">
+      <div class="hud-left">
+        <button type="button" class="hud-back-btn" (click)="backToDashboard()">
+          <span aria-hidden="true">←</span>
+          <span>Dashboard</span>
+        </button>
+
+        @if (category(); as cat) {
+          <span class="hud-cat-pill">
+            <span aria-hidden="true">{{ cat.icon }}</span>
+            <span>{{ cat.name }}</span>
+          </span>
+        }
+      </div>
+
+      <div class="hud-right">
+        <!-- 1. Question Number -->
+        <span class="hud-pill hud-qnum" data-hud="question-number">
+          SOAL {{ currentIndex() + 1 }} / {{ totalQuestions() }}
+        </span>
+
+        <!-- 6. Current Score -->
+        <div class="hud-score-wrap">
+          <span class="hud-pill hud-score" data-hud="current-score">
+            <span aria-hidden="true">💎</span>
+            <span>{{ formatNumber(currentScore()) }} Poin</span>
+          </span>
+          @if (lastEarnedXp(); as xp) {
+            <span class="score-pop" aria-live="polite">+{{ xp }}</span>
+          }
+        </div>
+      </div>
+    </header>
+
+    @if (!gameFinished()) {
+      <!-- 2 & 3. Progress Bar + Countdown Timer -->
+      <section class="game-progress-card" aria-label="Progress dan timer kuis">
+        <div class="progress-track-wrap">
+          <div class="progress-meta">
+            <span>Progress Arena • {{ progressPercent() }}%</span>
+            @if (streak() >= 2) {
+              <span class="streak-badge">🔥 Streak x{{ streak() }}</span>
+            } @else {
+              <span>Benar +100 poin • Salah/habis waktu 0 poin</span>
+            }
+          </div>
+          <div class="game-progress-track" role="progressbar" [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100" data-hud="progress-bar">
+            <div class="game-progress-fill" [style.width.%]="progressPercent()"></div>
+          </div>
+        </div>
+
+        <!-- Countdown Timer -->
+        <div
+          [class]="'timer-ring-box ' + timerState()"
+          aria-live="off"
+          data-hud="countdown-timer"
+        >
+          <svg class="timer-svg" viewBox="0 0 68 68" aria-hidden="true">
+            <circle class="timer-track" cx="34" cy="34" r="28" />
+            <circle
+              class="timer-arc"
+              cx="34"
+              cy="34"
+              r="28"
+              [attr.stroke-dasharray]="timerCircumference"
+              [attr.stroke-dashoffset]="timerDashOffset()"
+            />
+          </svg>
+          <div class="timer-num">
+            <span class="timer-sec">{{ timeLeft() }}</span>
+            <span class="timer-unit">dtk</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 & 5. Question + 4 Answer Options -->
+      @if (currentQuestion(); as question) {
+        <section class="question-frame">
+          <article class="question-card" [attr.data-question-id]="question.id">
+            <div class="question-kicker">
+              <span class="question-tag">Pertanyaan {{ currentIndex() + 1 }} • Acak</span>
+              <span class="question-hint">Jawaban terkunci setelah dipilih (A–D / 1–4)</span>
+            </div>
+
+            <h1 class="question-text" data-hud="question-text">{{ question.prompt }}</h1>
+
+            <div class="options-grid" role="group" aria-label="Empat pilihan jawaban">
+              @for (option of question.options; track $index) {
+                <button
+                  type="button"
+                  [class]="
+                    'answer-btn tone-' +
+                    $index +
+                    (getOptionState($index) === 'correct' ? ' is-correct' : '') +
+                    (getOptionState($index) === 'wrong' ? ' is-wrong' : '') +
+                    (getOptionState($index) === 'dimmed' ? ' is-dimmed' : '')
+                  "
+                  [disabled]="hasAnswered()"
+                  [attr.data-option-index]="$index"
+                  (click)="selectAnswer($index)"
+                >
+                  <span class="answer-key">{{ optionKeys[$index] }}</span>
+                  <span class="answer-label">{{ option }}</span>
+                  @if (getOptionState($index) === 'correct') {
+                    <span class="answer-state-icon" aria-label="Jawaban benar">✓</span>
+                  } @else if (getOptionState($index) === 'wrong') {
+                    <span class="answer-state-icon" aria-label="Jawaban salah">✕</span>
+                  }
+                </button>
+              }
+            </div>
+
+            @if (hasAnswered()) {
+              <div
+                class="answer-feedback"
+                [class.correct]="isCorrectSelection()"
+                [class.wrong]="!isCorrectSelection()"
+                role="status"
+              >
+                <div class="feedback-copy">
+                  @if (isCorrectSelection()) {
+                    <strong>Mantap, Benar! +100 Poin ⚡</strong>
+                  } @else if (timedOut()) {
+                    <strong>Waktu Habis! (+0 Poin)</strong>
+                  } @else {
+                    <strong>Kurang Tepat! (+0 Poin)</strong>
+                  }
+                  <p>{{ question.explanation }}</p>
+                </div>
+
+                <button type="button" class="cta-glow-btn" (click)="nextQuestion()">
+                  <span>{{ isLastQuestion() ? 'Lihat Hasil' : 'Soal Berikutnya' }}</span>
+                  <span aria-hidden="true">{{ isLastQuestion() ? '🏆' : '→' }}</span>
+                </button>
+              </div>
+            }
+          </article>
+        </section>
+      }
+    } @else {
+      <!-- Round Complete Summary -->
+      <section class="result-frame" aria-label="Ringkasan hasil kuis">
+        <div class="result-card">
+          <div class="result-trophy" aria-hidden="true">
+            {{ accuracyPercent() >= 80 ? '🏆' : accuracyPercent() >= 60 ? '🔥' : '⚡' }}
+          </div>
+          <span class="live-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Ronde Selesai • Skor Tersimpan
+          </span>
+          <h1 class="result-title">
+            @if (accuracyPercent() === 100) {
+              Sempurna, Tak Terkalahkan!
+            } @else if (accuracyPercent() >= 80) {
+              Kerja Keren di Arena!
+            } @else if (accuracyPercent() >= 60) {
+              Lumayan Tajam!
+            } @else {
+              Ayo Balas di Ronde Berikutnya!
+            }
+          </h1>
+          <p class="result-sub">
+            Statistik di Player Dashboard kamu (Total Score, Total Games, Accuracy, Best Score, dan Recent Games) sudah otomatis diperbarui.
+          </p>
+
+          <div class="result-stats">
+            <div class="result-stat-box">
+              <div class="result-stat-label">Skor Akhir</div>
+              <div class="result-stat-value">{{ formatNumber(currentScore()) }}</div>
+            </div>
+            <div class="result-stat-box">
+              <div class="result-stat-label">Benar</div>
+              <div class="result-stat-value">{{ correctCount() }} / {{ totalQuestions() }}</div>
+            </div>
+            <div class="result-stat-box">
+              <div class="result-stat-label">Akurasi</div>
+              <div class="result-stat-value">{{ accuracyPercent() }}%</div>
+            </div>
+            <div class="result-stat-box">
+              <div class="result-stat-label">Best Streak</div>
+              <div class="result-stat-value">x{{ bestStreak() }}</div>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button type="button" class="cta-glow-btn" (click)="startRound()">
+              <span>Main Lagi</span>
+              <span aria-hidden="true">🔄</span>
+            </button>
+            <button type="button" class="secondary-neon-btn" (click)="backToDashboard()">
+              Kembali ke Dashboard
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+  </div>
+</main>

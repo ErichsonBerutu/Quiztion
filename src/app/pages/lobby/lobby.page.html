@@ -1,0 +1,67 @@
+<main class="neon-scene">
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="cyber-floor" aria-hidden="true"></div>
+  <div class="orb orb-cyan" aria-hidden="true"></div>
+  <div class="orb orb-pink" aria-hidden="true"></div>
+
+  @if (user(); as currentUser) {
+    <section class="lobby-card">
+      <div class="lobby-inner">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="quiztionLobbyGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#00F0FF" />
+                  <stop offset="0.52" stop-color="#9B5CFF" />
+                  <stop offset="1" stop-color="#FF2E93" />
+                </linearGradient>
+              </defs>
+              <circle cx="17" cy="17" r="10.5" stroke="url(#quiztionLobbyGrad)" stroke-width="3.6" />
+              <path d="M23.5 23.5L30.5 30.5" stroke="#FF2E93" stroke-width="3.8" stroke-linecap="round" />
+              <path d="M18.2 10.5L13.5 18H17.6L16 23.5L21 15.8H16.9L18.2 10.5Z" fill="#B8FF00" />
+            </svg>
+          </div>
+          <span class="brand-wordmark">QUIZTION</span>
+        </div>
+
+        <span class="role-badge-lg" [class.admin]="currentUser.role === 'admin'" [class.player]="currentUser.role === 'player'">
+          {{ currentUser.role === 'admin' ? '🛡️ ADMIN ACCESS' : '🎮 PLAYER READY' }}
+        </span>
+
+        <h1 class="lobby-title">Halo, {{ currentUser.username }}! ⚡</h1>
+
+        <p class="lobby-desc">
+          @if (currentUser.role === 'admin') {
+            Login berhasil sebagai Admin. Lobby ini siap dikembangkan menjadi panel kelola soal dan pantau skor pemain.
+          } @else {
+            Login berhasil! Arena kuis Quiztion siap dilanjutkan pada tahap berikutnya dengan gameplay dan leaderboard seru.
+          }
+        </p>
+
+        <div class="lobby-info-grid">
+          <div class="lobby-stat">
+            <div class="lobby-stat-label">Username</div>
+            <div class="lobby-stat-value">{{ currentUser.username }}</div>
+          </div>
+          <div class="lobby-stat">
+            <div class="lobby-stat-label">Email</div>
+            <div class="lobby-stat-value">{{ currentUser.email }}</div>
+          </div>
+        </div>
+
+        <button type="button" class="outline-btn" (click)="openLogoutConfirm()">
+          Logout
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (showLogoutConfirm()) {
+    <app-logout-confirm-dialog
+      [username]="user()?.username ?? ''"
+      (cancelled)="cancelLogout()"
+      (confirmed)="confirmLogout()"
+    />
+  }
+</main>

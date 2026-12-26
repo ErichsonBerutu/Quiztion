@@ -1,0 +1,236 @@
+<div class="dashboard-scene">
+  <!-- Background Ambient Layers -->
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="orb orb-cyan" aria-hidden="true"></div>
+  <div class="orb orb-pink" aria-hidden="true"></div>
+  <div class="orb orb-violet" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="dash-nav">
+    <div class="dash-nav-inner">
+      <div class="brand-row dash-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="quiztionDashGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#00F0FF" />
+                <stop offset="0.52" stop-color="#9B5CFF" />
+                <stop offset="1" stop-color="#FF2E93" />
+              </linearGradient>
+            </defs>
+            <circle cx="17" cy="17" r="10.5" stroke="url(#quiztionDashGrad)" stroke-width="3.6" />
+            <path d="M23.5 23.5L30.5 30.5" stroke="#FF2E93" stroke-width="3.8" stroke-linecap="round" />
+            <path d="M18.2 10.5L13.5 18H17.6L16 23.5L21 15.8H16.9L18.2 10.5Z" fill="#B8FF00" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-wordmark">QUIZTION</span>
+          <span class="brand-sub">Player Dashboard</span>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <div class="nav-user-chip">
+          <span class="nav-avatar" aria-hidden="true">{{ userInitial() }}</span>
+          <span class="nav-username">{{ user()?.username ?? 'Player' }}</span>
+        </div>
+        <button type="button" class="nav-logout-btn" (click)="openLogoutConfirm()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dash-container">
+    <!-- 1. Welcome Message -->
+    <section class="welcome-banner" aria-label="Welcome message">
+      <div class="welcome-inner">
+        <div class="welcome-copy">
+          <div class="welcome-meta">
+            <span class="live-badge">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              Arena Siap
+            </span>
+            <span class="rank-pill">⚡ LVL {{ stats().level }} • {{ stats().rankTitle }}</span>
+          </div>
+          <h1 class="welcome-title">
+            Selamat Datang, <span class="grad-name">{{ user()?.username ?? 'Player' }}</span>!
+          </h1>
+          <p class="welcome-sub">
+            @if (stats().totalGames > 0) {
+              Mantap! Kamu sudah menyelesaikan {{ stats().totalGames }} pertandingan. Pilih kategori favoritmu dan pecahkan rekor terbaikmu hari ini!
+            } @else {
+              Akun barumu siap bertarung! Pilih kategori kuis di bawah untuk memainkan pertandingan pertamamu dan kumpulkan poin!
+            }
+          </p>
+        </div>
+
+        <div class="welcome-action">
+          <button type="button" class="cta-glow-btn" (click)="scrollToCategories()">
+            <span>Pilih Kategori</span>
+            <span aria-hidden="true">⚡</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2-5. Stats Row: Total Score, Total Games, Accuracy, Best Score -->
+    <section class="stats-grid" aria-label="Statistik pemain">
+      <article class="stat-card accent-cyan" data-stat="total-score">
+        <div class="stat-top">
+          <span class="stat-label">Total Score</span>
+          <span class="stat-icon-box" aria-hidden="true">💎</span>
+        </div>
+        <div class="stat-value">{{ formatNumber(stats().totalScore) }}</div>
+        <div class="stat-foot">Akumulasi poin sepanjang main</div>
+      </article>
+
+      <article class="stat-card accent-violet" data-stat="total-games">
+        <div class="stat-top">
+          <span class="stat-label">Total Games</span>
+          <span class="stat-icon-box" aria-hidden="true">🎮</span>
+        </div>
+        <div class="stat-value">{{ stats().totalGames }}</div>
+        <div class="stat-foot">Pertandingan kuis selesai</div>
+      </article>
+
+      <article class="stat-card accent-lime" data-stat="accuracy">
+        <div class="stat-top">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-icon-box" aria-hidden="true">🎯</span>
+        </div>
+        <div class="stat-value">{{ stats().accuracy }}%</div>
+        <div class="mini-progress" aria-hidden="true">
+          <div class="mini-progress-fill" [style.width.%]="stats().accuracy"></div>
+        </div>
+      </article>
+
+      <article class="stat-card accent-amber" data-stat="best-score">
+        <div class="stat-top">
+          <span class="stat-label">Best Score</span>
+          <span class="stat-icon-box" aria-hidden="true">👑</span>
+        </div>
+        <div class="stat-value">{{ formatNumber(stats().bestScore) }}</div>
+        <div class="stat-foot">Skor tertinggi dalam 1 ronde</div>
+      </article>
+    </section>
+
+    <!-- Main 2-Column Section: Category Selection + Recent Games -->
+    <div class="dash-main-grid">
+      <!-- 6. Category Selection -->
+      <section class="panel-card" id="category-section" aria-label="Category selection">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Category Selection</h2>
+            <p class="panel-sub">Pilih arena kuis yang paling cocok dengan gaya bermainmu</p>
+          </div>
+          <div class="filter-chips" role="group" aria-label="Filter tingkat kesulitan">
+            @for (filter of difficultyFilters; track filter) {
+              <button
+                type="button"
+                class="filter-chip"
+                [class.active]="activeFilter() === filter"
+                (click)="setFilter(filter)"
+              >
+                {{ filter }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="category-grid">
+          @for (cat of filteredCategories(); track cat.id) {
+            <button
+              type="button"
+              [class]="'category-card cat-' + cat.accent + (selectedCategory()?.id === cat.id ? ' selected' : '')"
+              [attr.aria-pressed]="selectedCategory()?.id === cat.id"
+              (click)="selectCategory(cat)"
+            >
+              <div class="cat-top">
+                <span class="cat-icon" aria-hidden="true">{{ cat.icon }}</span>
+                <span
+                  class="cat-diff"
+                  [class.diff-mudah]="cat.difficulty === 'Mudah'"
+                  [class.diff-menengah]="cat.difficulty === 'Menengah'"
+                  [class.diff-sulit]="cat.difficulty === 'Sulit'"
+                >
+                  {{ cat.difficulty }}
+                </span>
+              </div>
+              <div>
+                <h3 class="cat-name">{{ cat.name }}</h3>
+                <p class="cat-tagline">{{ cat.tagline }}</p>
+              </div>
+              <div class="cat-meta">
+                <span>{{ cat.questionCount }} soal</span>
+                <span class="cat-xp">Maks. {{ formatNumber(cat.xpReward) }} poin</span>
+              </div>
+            </button>
+          }
+        </div>
+
+        @if (selectedCategory(); as chosen) {
+          <div class="cat-launch-bar">
+            <div>
+              <div class="launch-label">Arena Terpilih</div>
+              <div class="launch-name">{{ chosen.icon }} {{ chosen.name }} • {{ chosen.questionCount }} soal</div>
+            </div>
+            <button type="button" class="cta-glow-btn" (click)="startSelectedQuiz()">
+              <span>Mulai Kuis</span>
+              <span aria-hidden="true">🚀</span>
+            </button>
+          </div>
+        }
+      </section>
+
+      <!-- 7. Recent Games -->
+      <section class="panel-card" aria-label="Recent games">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Recent Games</h2>
+            <p class="panel-sub">Riwayat pertandingan terakhirmu</p>
+          </div>
+        </div>
+
+        @if (recentGames().length > 0) {
+          <div class="recent-list">
+            @for (game of recentGames(); track game.id) {
+              <article class="recent-item">
+                <div class="recent-icon" aria-hidden="true">{{ game.categoryIcon }}</div>
+                <div class="recent-body">
+                  <div class="recent-top-row">
+                    <span class="recent-cat">{{ game.categoryName }}</span>
+                    <span class="recent-score">{{ formatNumber(game.score) }} Poin</span>
+                  </div>
+                  <div class="recent-meta-row">
+                    <span>{{ game.playedAt }} • {{ game.correctAnswers }}/{{ game.totalQuestions }} benar</span>
+                    <span class="recent-acc" [class]="getAccuracyTier(game.accuracy)">{{ game.accuracy }}%</span>
+                  </div>
+                  <div class="recent-bar" aria-hidden="true">
+                    <div
+                      class="recent-bar-fill"
+                      [class]="getAccuracyTier(game.accuracy)"
+                      [style.width.%]="game.accuracy"
+                    ></div>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-recent">
+            <div class="empty-icon" aria-hidden="true">🕹️</div>
+            <strong>Belum ada pertandingan</strong>
+            <p>Pilih salah satu kategori kuis di samping dan mulai ronde pertamamu untuk melihat riwayat skor di sini!</p>
+          </div>
+        }
+      </section>
+    </div>
+  </main>
+
+  @if (showLogoutConfirm()) {
+    <app-logout-confirm-dialog
+      [username]="user()?.username ?? ''"
+      (cancelled)="cancelLogout()"
+      (confirmed)="confirmLogout()"
+    />
+  }
+</div>

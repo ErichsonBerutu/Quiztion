@@ -1,0 +1,467 @@
+<main class="neon-scene">
+  <!-- Background Ambient Layers -->
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="cyber-floor" aria-hidden="true"></div>
+  <div class="orb orb-cyan" aria-hidden="true"></div>
+  <div class="orb orb-pink" aria-hidden="true"></div>
+  <div class="orb orb-violet" aria-hidden="true"></div>
+
+  <div class="floating-glyphs" aria-hidden="true">
+    <span class="glyph glyph-1">?</span>
+    <span class="glyph glyph-2">⚡</span>
+    <span class="glyph glyph-3">△</span>
+    <span class="glyph glyph-4">◆</span>
+    <span class="glyph glyph-5">★</span>
+    <span class="glyph glyph-6">○</span>
+  </div>
+
+  <section class="auth-shell">
+    <!-- Left Showcase Panel -->
+    <div class="hero-panel">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="quiztionLogoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#00F0FF" />
+                <stop offset="0.52" stop-color="#9B5CFF" />
+                <stop offset="1" stop-color="#FF2E93" />
+              </linearGradient>
+            </defs>
+            <circle cx="17" cy="17" r="10.5" stroke="url(#quiztionLogoGrad)" stroke-width="3.6" />
+            <path d="M23.5 23.5L30.5 30.5" stroke="#FF2E93" stroke-width="3.8" stroke-linecap="round" />
+            <path d="M18.2 10.5L13.5 18H17.6L16 23.5L21 15.8H16.9L18.2 10.5Z" fill="#B8FF00" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-wordmark">QUIZTION</span>
+          <span class="brand-sub">Arena Kuis Neon</span>
+        </div>
+      </div>
+
+      <span class="live-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        Web Quiz Game • Player &amp; Admin
+      </span>
+
+      <h1 class="hero-title">
+        Uji Otakmu.<br />
+        <span class="grad-accent">Dominasi Arena.</span>
+      </h1>
+
+      <p class="hero-desc">
+        Masuk ke dunia kuis futuristik penuh warna neon! Adu cepat bareng teman,
+        kumpulkan streak XP, dan raih tahta leaderboard di Quiztion.
+      </p>
+
+      <!-- Mini Interactive Quiz Teaser Card -->
+      <div class="preview-card" aria-label="Contoh pertanyaan Quiztion">
+        <div class="preview-top">
+          <span class="preview-chip">MINI KUIS • SAINS</span>
+          <span class="preview-xp">+150 XP</span>
+        </div>
+        <p class="preview-question">Planet mana yang dijuluki sebagai Planet Merah?</p>
+        <div class="preview-options">
+          @for (opt of previewOptions; track opt.key) {
+            <button
+              type="button"
+              class="preview-opt"
+              [class.opt-correct]="previewSelected() !== null && opt.correct"
+              [class.opt-wrong]="previewSelected() === opt.key && !opt.correct"
+              (click)="pickPreview(opt.key)"
+            >
+              <span class="opt-key">{{ opt.key }}</span>
+              <span>{{ opt.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="role-pills">
+        <div class="role-pill cyan">
+          <span class="role-icon" aria-hidden="true">🎮</span>
+          <span>Player — Main &amp; Naik Rank</span>
+        </div>
+        <div class="role-pill pink">
+          <span class="role-icon" aria-hidden="true">🛡️</span>
+          <span>Admin — Kelola Arena Kuis</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Auth Terminal Card -->
+    <div class="auth-card-frame">
+      <div
+        class="auth-card"
+        [class.mode-register]="mode() === 'register'"
+        [class.shake]="shakeCard()"
+      >
+        <!-- Toggle Switch -->
+        <div class="mode-switch" role="tablist" aria-label="Pilih mode autentikasi">
+          <div class="mode-slider" [class.is-register]="mode() === 'register'" aria-hidden="true"></div>
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab"
+            [class.active]="mode() === 'login'"
+            [attr.aria-selected]="mode() === 'login'"
+            (click)="switchMode('login')"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab"
+            [class.active]="mode() === 'register'"
+            [attr.aria-selected]="mode() === 'register'"
+            (click)="switchMode('register')"
+          >
+            Register
+          </button>
+        </div>
+
+        <div class="card-header">
+          @if (mode() === 'login') {
+            <h2 class="card-title">Siap Main Lagi? ⚡</h2>
+            <p class="card-subtitle">Login pakai email dan password akun Quiztion kamu.</p>
+          } @else {
+            <h2 class="card-title">Buat Akun Player Baru 🚀</h2>
+            <p class="card-subtitle">Gabung sekarang dan mulai kejar skor tertinggi!</p>
+          }
+        </div>
+
+        @if (statusMessage(); as status) {
+          <div class="status-banner" [class.error]="status.type === 'error'" [class.success]="status.type === 'success'" role="alert">
+            <span>{{ status.type === 'success' ? '✓' : '!' }}</span>
+            <span>{{ status.text }}</span>
+          </div>
+        }
+
+        <!-- LOGIN FORM -->
+        @if (mode() === 'login') {
+          <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="submitLogin()" novalidate>
+            <!-- Email -->
+            <div class="field-group">
+              <label class="field-label" for="login-email">Email</label>
+              <div
+                class="input-wrap"
+                [class.is-invalid]="loginForm.controls.email.touched && loginForm.controls.email.invalid"
+                [class.is-valid]="loginForm.controls.email.touched && loginForm.controls.email.valid"
+              >
+                <span class="input-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="3" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
+                <input
+                  id="login-email"
+                  type="email"
+                  class="neon-input"
+                  formControlName="email"
+                  placeholder="kamu@quiztion.id"
+                  autocomplete="email"
+                />
+              </div>
+              @if (getLoginError('email'); as err) {
+                <span class="field-error">{{ err }}</span>
+              }
+            </div>
+
+            <!-- Password -->
+            <div class="field-group">
+              <label class="field-label" for="login-password">Password</label>
+              <div
+                class="input-wrap"
+                [class.is-invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+                [class.is-valid]="loginForm.controls.password.touched && loginForm.controls.password.valid"
+              >
+                <span class="input-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="login-password"
+                  [type]="showLoginPassword() ? 'text' : 'password'"
+                  class="neon-input"
+                  formControlName="password"
+                  placeholder="Masukkan password"
+                  autocomplete="current-password"
+                />
+                <button
+                  type="button"
+                  class="eye-btn"
+                  (click)="showLoginPassword.set(!showLoginPassword())"
+                  [attr.aria-label]="showLoginPassword() ? 'Sembunyikan password' : 'Lihat password'"
+                >
+                  @if (showLoginPassword()) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" x2="22" y1="2" y2="22" />
+                    </svg>
+                  } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  }
+                </button>
+              </div>
+              @if (getLoginError('password'); as err) {
+                <span class="field-error">{{ err }}</span>
+              }
+            </div>
+
+            <button type="submit" class="neon-btn" [disabled]="isSubmitting()">
+              @if (isSubmitting()) {
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span>Memuat Arena...</span>
+              } @else {
+                <span>Masuk Sekarang</span>
+                <span aria-hidden="true">⚡</span>
+              }
+            </button>
+          </form>
+
+          <p class="card-footer-text">
+            Belum punya akun?
+            <button type="button" class="switch-link" (click)="switchMode('register')">
+              Register di sini
+            </button>
+          </p>
+
+          <!-- Collapsible Demo Accounts for testing Player & Admin -->
+          <div class="demo-box">
+            <button type="button" class="demo-toggle" (click)="showDemoHint.set(!showDemoHint())">
+              <span>{{ showDemoHint() ? 'Tutup' : 'Lihat' }} akun demo Player &amp; Admin</span>
+              <span aria-hidden="true">{{ showDemoHint() ? '▲' : '▼' }}</span>
+            </button>
+            @if (showDemoHint()) {
+              <div class="demo-creds">
+                <button type="button" class="demo-chip" (click)="fillDemo('player@quiztion.id', 'password123')">
+                  <strong>PLAYER DEMO</strong>
+                  <span>player&#64;quiztion.id</span>
+                </button>
+                <button type="button" class="demo-chip admin" (click)="fillDemo('admin@quiztion.id', 'admin123')">
+                  <strong>ADMIN DEMO</strong>
+                  <span>admin&#64;quiztion.id</span>
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- REGISTER FORM -->
+          <form class="auth-form" [formGroup]="registerForm" (ngSubmit)="submitRegister()" novalidate>
+            <!-- Username -->
+            <div class="field-group">
+              <label class="field-label" for="reg-username">Username</label>
+              <div
+                class="input-wrap"
+                [class.is-invalid]="registerForm.controls.username.touched && registerForm.controls.username.invalid"
+                [class.is-valid]="isRegisterFieldValid('username')"
+              >
+                <span class="input-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-username"
+                  type="text"
+                  class="neon-input"
+                  formControlName="username"
+                  placeholder="Contoh: PixelRunner_99"
+                  autocomplete="username"
+                />
+              </div>
+              @if (getRegisterError('username'); as err) {
+                <span class="field-error">{{ err }}</span>
+              }
+            </div>
+
+            <!-- Email -->
+            <div class="field-group">
+              <label class="field-label" for="reg-email">Email</label>
+              <div
+                class="input-wrap"
+                [class.is-invalid]="registerForm.controls.email.touched && registerForm.controls.email.invalid"
+                [class.is-valid]="isRegisterFieldValid('email')"
+              >
+                <span class="input-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="3" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-email"
+                  type="email"
+                  class="neon-input"
+                  formControlName="email"
+                  placeholder="kamu@quiztion.id"
+                  autocomplete="email"
+                />
+              </div>
+              @if (getRegisterError('email'); as err) {
+                <span class="field-error">{{ err }}</span>
+              }
+            </div>
+
+            <!-- Password -->
+            <div class="field-group">
+              <label class="field-label" for="reg-password">Password</label>
+              <div
+                class="input-wrap"
+                [class.is-invalid]="registerForm.controls.password.touched && registerForm.controls.password.invalid"
+                [class.is-valid]="isRegisterFieldValid('password')"
+              >
+                <span class="input-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-password"
+                  [type]="showRegisterPassword() ? 'text' : 'password'"
+                  class="neon-input"
+                  formControlName="password"
+                  placeholder="Minimal 6 karakter"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="eye-btn"
+                  (click)="showRegisterPassword.set(!showRegisterPassword())"
+                  [attr.aria-label]="showRegisterPassword() ? 'Sembunyikan password' : 'Lihat password'"
+                >
+                  @if (showRegisterPassword()) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" x2="22" y1="2" y2="22" />
+                    </svg>
+                  } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  }
+                </button>
+              </div>
+              @if (passwordStrength().level > 0) {
+                <div class="strength-wrap" aria-live="polite">
+                  <div class="strength-bars">
+                    @for (bar of [1, 2, 3, 4]; track bar) {
+                      <span
+                        class="strength-bar"
+                        [class.s-1]="passwordStrength().level === 1 && bar <= 1"
+                        [class.s-2]="passwordStrength().level === 2 && bar <= 2"
+                        [class.s-3]="passwordStrength().level === 3 && bar <= 3"
+                        [class.s-4]="passwordStrength().level === 4 && bar <= 4"
+                      ></span>
+                    }
+                  </div>
+                  <span
+                    class="strength-text"
+                    [class.s-1]="passwordStrength().level === 1"
+                    [class.s-2]="passwordStrength().level === 2"
+                    [class.s-3]="passwordStrength().level === 3"
+                    [class.s-4]="passwordStrength().level === 4"
+                  >
+                    {{ passwordStrength().label }}
+                  </span>
+                </div>
+              }
+              @if (getRegisterError('password'); as err) {
+                <span class="field-error">{{ err }}</span>
+              }
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="reg-confirm-password">Confirm Password</label>
+                @if (passwordsMatchState() === 'match') {
+                  <span class="field-hint ok">✓ Cocok</span>
+                } @else if (passwordsMatchState() === 'mismatch') {
+                  <span class="field-hint warn">Belum sama</span>
+                }
+              </div>
+              <div
+                class="input-wrap"
+                [class.is-invalid]="
+                  registerForm.controls.confirmPassword.touched &&
+                  (registerForm.controls.confirmPassword.invalid || registerForm.hasError('passwordMismatch'))
+                "
+                [class.is-valid]="isRegisterFieldValid('confirmPassword')"
+              >
+                <span class="input-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <input
+                  id="reg-confirm-password"
+                  [type]="showConfirmPassword() ? 'text' : 'password'"
+                  class="neon-input"
+                  formControlName="confirmPassword"
+                  placeholder="Ketik ulang password"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="eye-btn"
+                  (click)="showConfirmPassword.set(!showConfirmPassword())"
+                  [attr.aria-label]="showConfirmPassword() ? 'Sembunyikan confirm password' : 'Lihat confirm password'"
+                >
+                  @if (showConfirmPassword()) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                      <line x1="2" x2="22" y1="2" y2="22" />
+                    </svg>
+                  } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  }
+                </button>
+              </div>
+              @if (getRegisterError('confirmPassword'); as err) {
+                <span class="field-error">{{ err }}</span>
+              }
+            </div>
+
+            <button type="submit" class="neon-btn register-btn" [disabled]="isSubmitting()">
+              @if (isSubmitting()) {
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span>Membuat Akun...</span>
+              } @else {
+                <span>Gabung Arena</span>
+                <span aria-hidden="true">🚀</span>
+              }
+            </button>
+          </form>
+
+          <p class="card-footer-text">
+            Sudah punya akun?
+            <button type="button" class="switch-link" (click)="switchMode('login')">
+              Login sekarang
+            </button>
+          </p>
+        }
+      </div>
+    </div>
+  </section>
+</main>
