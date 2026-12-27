@@ -35,13 +35,13 @@
         </div>
         <div>
           <span class="brand-wordmark">QUIZTION</span>
-          <span class="brand-sub">Arena Kuis Neon</span>
+          <span class="brand-sub">Quiz Full Question</span>
         </div>
       </div>
 
       <span class="live-badge">
         <span class="pulse-dot" aria-hidden="true"></span>
-        Web Quiz Game • Player &amp; Admin
+        Web Quiz Game 
       </span>
 
       <h1 class="hero-title">
@@ -50,8 +50,8 @@
       </h1>
 
       <p class="hero-desc">
-        Masuk ke dunia kuis futuristik penuh warna neon! Adu cepat bareng teman,
-        kumpulkan streak XP, dan raih tahta leaderboard di Quiztion.
+        Ayo masuk ke dunia kuis futuristik! Adu cepat bareng teman,
+        kumpulkan streak XP, dan raih tahta skor tertinggi di Quiztion.
       </p>
 
       <!-- Mini Interactive Quiz Teaser Card -->
@@ -74,17 +74,6 @@
               <span>{{ opt.label }}</span>
             </button>
           }
-        </div>
-      </div>
-
-      <div class="role-pills">
-        <div class="role-pill cyan">
-          <span class="role-icon" aria-hidden="true">🎮</span>
-          <span>Player — Main &amp; Naik Rank</span>
-        </div>
-        <div class="role-pill pink">
-          <span class="role-icon" aria-hidden="true">🛡️</span>
-          <span>Admin — Kelola Arena Kuis</span>
         </div>
       </div>
     </div>
@@ -234,13 +223,6 @@
               Register di sini
             </button>
           </p>
-
-          <!-- Supabase Backend Info -->
-          <div class="demo-box">
-            <div class="demo-toggle" style="cursor: default;">
-              <span>🔒 Terhubung ke Supabase Auth &amp; PostgreSQL</span>
-            </div>
-          </div>
         } @else {
           <!-- REGISTER FORM -->
           <form class="auth-form" [formGroup]="registerForm" (ngSubmit)="submitRegister()" novalidate>
